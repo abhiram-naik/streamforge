@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Broker data written when you run the server locally
+data/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
