@@ -6,7 +6,7 @@
 partitions, each partition is an append-only log stored in segment files on disk, and consumer
 groups share the partitions between them with committed offsets and at-least-once delivery.
 
-**Live demo:** _(link added after deploy)_ (dashboard at `/`, Swagger API docs at `/docs`)
+**Live demo:** https://streamforge-nbhx.onrender.com (dashboard) · [API docs](https://streamforge-nbhx.onrender.com/docs) (free tier: first load after idle takes about 50 seconds)
 
 > No Kafka, no database, no message-queue library. The storage engine, binary record format,
 > crash recovery, partitioner, group coordinator and retention cleaner are all in this repo
