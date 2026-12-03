@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: streamforge
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SEED_DEMO
+        value: "1"
+      - key: STREAMFORGE_MAX_TOPICS
+        value: "50"
+      - key: STREAMFORGE_RETENTION_BYTES
+        value: "5242880"
+      - key: STREAMFORGE_RETENTION_CHECK_S
+        value: "60"
+      - key: STREAMFORGE_ADMIN_TOKEN
+        generateValue: true

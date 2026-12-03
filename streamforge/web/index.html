@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StreamForge Dashboard</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel-2: #1c232d; --border: #2a3340;
+    --text: #e6edf3; --muted: #8b98a8; --accent: #4f9cf9; --accent-2: #2dd4bf;
+    --ok: #3fb950; --warn: #d29922; --err: #f85149;
+    --p0: #4f9cf9; --p1: #2dd4bf; --p2: #c084fc; --p3: #f59e0b; --p4: #f472b6; --p5: #a3e635;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+           padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .logo { font-weight: 700; font-size: 18px; letter-spacing: .3px; }
+  .logo span { color: var(--accent-2); }
+  .tag { color: var(--muted); font-size: 13px; }
+  header nav { margin-left: auto; display: flex; gap: 14px; font-size: 13px; }
+  main { max-width: 1280px; margin: 0 auto; padding: 18px 16px 40px; display: grid; gap: 16px;
+         grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+          min-width: 0; }
+  .card h2 { margin: 0 0 4px; font-size: 15px; }
+  .card .sub { margin: 0 0 12px; color: var(--muted); font-size: 12.5px; }
+  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-7 { grid-column: span 7; }
+  .span-5 { grid-column: span 5; } .span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; }
+  @media (max-width: 960px) { .span-8, .span-7, .span-5, .span-4, .span-6 { grid-column: span 12; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .stat .v { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .l { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.key { white-space: nowrap; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: var(--panel-2); }
+  tr.selected td { background: rgba(79,156,249,.12); }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .wrap { word-break: break-word; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 8px 0 4px; }
+  input, select, textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+         border-radius: 6px; padding: 7px 9px; font: inherit; }
+  textarea { font-family: var(--mono); font-size: 12.5px; min-height: 84px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid rgba(79,156,249,.5); border-color: var(--accent); }
+  .row { display: flex; gap: 8px; align-items: end; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 110px; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 8px 12px;
+           font: inherit; font-weight: 550; cursor: pointer; white-space: nowrap; }
+  button.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  button.danger { background: transparent; color: var(--err); border: 1px solid var(--err); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+          color: #0d1117; }
+  .muted { color: var(--muted); }
+  .msg { margin-top: 10px; font-size: 12.5px; min-height: 18px; }
+  .msg.ok { color: var(--ok); } .msg.err { color: var(--err); }
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 34px 1fr 150px; gap: 10px; align-items: center; font-size: 12.5px; }
+  .bar .track { height: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 4px;
+                position: relative; overflow: hidden; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+  .bar .meta { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .lagbar { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .lagbar div { height: 100%; background: var(--warn); }
+  .scroll { max-height: 380px; overflow: auto; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(63,185,80,.2); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 4px 10px; font-size: 12.5px; }
+  .kv div:nth-child(odd) { color: var(--muted); }
+  .flash td { animation: flash 1.6s ease-out; }
+  @keyframes flash { from { background: rgba(45,212,191,.25); } to { background: transparent; } }
+  .empty { color: var(--muted); font-size: 13px; padding: 10px 0; }
+  .toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .toolbar select { width: auto; min-width: 140px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 16px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Stream<span>Forge</span></div>
+  <div class="tag">Kafka-style event streaming broker, built from scratch</div>
+  <nav>
+    <a href="/docs">API docs (Swagger)</a>
+    <a href="https://github.com/abhiram-naik/streamforge" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="card span-12">
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <!-- Topics -->
+  <section class="card span-7">
+    <h2>Topics</h2>
+    <p class="sub">Each topic is split into partitions. Click a topic to inspect its partitions and messages.</p>
+    <div class="scroll" style="max-height:300px">
+      <table>
+        <thead><tr><th>Topic</th><th class="num">Partitions</th><th class="num">Records</th>
+          <th class="num">Size</th><th class="num">Retention</th></tr></thead>
+        <tbody id="topics"></tbody>
+      </table>
+    </div>
+    <details style="margin-top:12px">
+      <summary class="muted" style="cursor:pointer">Create a topic</summary>
+      <div class="row" style="margin-top:6px">
+        <div><label for="newName">Name</label><input id="newName" placeholder="signups"></div>
+        <div style="max-width:120px"><label for="newParts">Partitions</label>
+          <input id="newParts" type="number" min="1" max="64" value="3"></div>
+        <div style="flex:0"><button id="createBtn">Create</button></div>
+      </div>
+      <div class="msg" id="createMsg"></div>
+    </details>
+  </section>
+
+  <!-- Produce -->
+  <section class="card span-5">
+    <h2>Produce</h2>
+    <p class="sub">Records with the same key always land on the same partition, so they stay in order.</p>
+    <div class="row">
+      <div><label for="pTopic">Topic</label><select id="pTopic"></select></div>
+      <div><label for="pKey">Key (optional)</label><input id="pKey" placeholder="user-42"></div>
+    </div>
+    <label for="pValue">Value (JSON)</label>
+    <textarea id="pValue">{"event": "order_placed", "amount": 499}</textarea>
+    <div class="btns">
+      <button id="sendBtn">Send</button>
+      <button class="secondary" id="burstBtn" title="Sends 20 events for 5 users">Send 20 random events</button>
+    </div>
+    <div class="msg" id="sendMsg"></div>
+  </section>
+
+  <!-- Partitions + messages -->
+  <section class="card span-12">
+    <div class="toolbar">
+      <h2 style="margin:0">Partitions of <span id="selName" class="mono">-</span></h2>
+      <span class="live" style="margin-left:auto"><span class="dot" id="liveDot"></span>
+        <label style="margin:0;display:inline-flex;gap:6px;align-items:center;color:inherit">
+          <input type="checkbox" id="liveToggle" checked style="width:auto"> live refresh</label></span>
+    </div>
+    <p class="sub">Bar = offsets still on disk (log start → log end). Retention deletes whole old segments from the left.</p>
+    <div class="bars" id="bars"></div>
+
+    <div class="toolbar" style="margin-top:18px">
+      <strong>Messages</strong>
+      <select id="mPart"></select>
+      <span class="muted" style="font-size:12px">newest 50, read with <span class="mono">GET /topics/{t}/partitions/{p}/records</span></span>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th class="num">Offset</th><th>Time</th><th>Key</th><th>Value</th></tr></thead>
+        <tbody id="messages"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Consumer demo -->
+  <section class="card span-6">
+    <h2>Try a consumer</h2>
+    <p class="sub">Join a consumer group, poll records, then commit. Records you poll but don't commit are
+      delivered again after you leave and rejoin: that is <b>at-least-once</b> delivery.</p>
+    <div class="row">
+      <div><label for="cGroup">Group</label><input id="cGroup" value="dashboard-demo"></div>
+      <div><label for="cTopic">Topic</label><select id="cTopic"></select></div>
+    </div>
+    <div class="btns">
+      <button id="joinBtn">Join</button>
+      <button class="secondary" id="pollBtn" disabled>Poll 5</button>
+      <button class="secondary" id="commitBtn" disabled>Commit</button>
+      <button class="danger" id="leaveBtn" disabled>Leave</button>
+    </div>
+    <div class="msg" id="cMsg"></div>
+    <div class="kv" id="cInfo" style="margin-top:8px"></div>
+    <div class="scroll" style="max-height:220px;margin-top:10px">
+      <table><thead><tr><th>P</th><th class="num">Offset</th><th>Key</th><th>Value</th></tr></thead>
+        <tbody id="cRecords"></tbody></table>
+    </div>
+  </section>
+
+  <!-- Groups -->
+  <section class="card span-6">
+    <h2>Consumer groups</h2>
+    <p class="sub">Lag = records written but not yet committed by the group. Each partition has one owner per generation.</p>
+    <div id="groups" class="scroll" style="max-height:470px"></div>
+  </section>
+</main>
+<footer>Single-node demo. Data resets when the free server restarts. <a href="/metrics">/metrics</a> · <a href="/health">/health</a></footer>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const COLORS = ["--p0", "--p1", "--p2", "--p3", "--p4", "--p5"].map(
+  (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const color = (p) => COLORS[p % COLORS.length];
+
+const state = { topics: [], selected: null, partition: 0, lastTop: {}, member: null };
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function bytes(n) {
+  if (n < 1024) return n + " B";
+  if (n < 1048576) return (n / 1024).toFixed(1) + " KB";
+  return (n / 1048576).toFixed(2) + " MB";
+}
+function dur(ms) {
+  if (ms == null) return "forever";
+  const d = ms / 86400000;
+  if (d >= 1) return (Math.round(d * 10) / 10) + " d";
+  const h = ms / 3600000;
+  return h >= 1 ? (Math.round(h * 10) / 10) + " h" : Math.round(ms / 60000) + " min";
+}
+function fmtVal(v) { return typeof v === "string" ? v : JSON.stringify(v); }
+function time(ts) { return new Date(ts).toLocaleTimeString(); }
+function setMsg(el, text, ok) { el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method, headers: body ? { "content-type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = data && (data.message || (data.detail && JSON.stringify(data.detail))) || res.statusText;
+    const err = new Error(msg); err.code = data && data.error; err.status = res.status; throw err;
+  }
+  return data;
+}
+
+// ---------------------------------------------------------------- stats
+async function loadStats() {
+  const s = await api("GET", "/metrics");
+  const c = s.counters || {};
+  const items = [
+    [s.topics, "topics"], [s.partitions, "partitions"],
+    [(c.records_in || 0).toLocaleString(), "records produced"],
+    [(c.records_out || 0).toLocaleString(), "records fetched"],
+    [bytes(s.stored_bytes), "stored on disk"], [s.consumer_groups, "consumer groups"],
+  ];
+  $("stats").innerHTML = items.map(([v, l]) => `<div class="stat"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join("");
+}
+
+// --------------------------------------------------------------- topics
+function fillSelect(sel, names, keep) {
+  const cur = keep || sel.value;
+  sel.innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join("");
+  if (names.includes(cur)) sel.value = cur;
+}
+
+async function loadTopics() {
+  state.topics = await api("GET", "/topics");
+  const names = state.topics.map((t) => t.name);
+  if (!state.selected || !names.includes(state.selected)) state.selected = names.includes("orders") ? "orders" : names[0] || null;
+  $("topics").innerHTML = state.topics.length ? state.topics.map((t) => `
+    <tr class="clickable ${t.name === state.selected ? "selected" : ""}" data-topic="${esc(t.name)}">
+      <td class="mono">${esc(t.name)}</td><td class="num">${t.partitions}</td>
+      <td class="num">${t.total_records.toLocaleString()}</td>
+      <td class="num">${bytes(t.partition_details.reduce((a, p) => a + p.size_bytes, 0))}</td>
+      <td class="num">${dur(t.config.retention_ms)}${t.config.retention_bytes ? " / " + bytes(t.config.retention_bytes) : ""}</td>
+    </tr>`).join("") : `<tr><td colspan="5" class="empty">No topics yet. Create one below.</td></tr>`;
+  fillSelect($("pTopic"), names, $("pTopic").value || state.selected);
+  if (!state.member) fillSelect($("cTopic"), names, $("cTopic").value || state.selected);
+  renderPartitions();
+}
+
+$("topics").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-topic]");
+  if (!tr) return;
+  state.selected = tr.dataset.topic; state.partition = 0; state.lastTop = {};
+  $("pTopic").value = state.selected;
+  loadTopics().then(loadMessages);
+});
+
+function renderPartitions() {
+  const t = state.topics.find((x) => x.name === state.selected);
+  $("selName").textContent = t ? t.name : "-";
+  if (!t) { $("bars").innerHTML = ""; $("mPart").innerHTML = ""; return; }
+  const max = Math.max(1, ...t.partition_details.map((p) => p.log_end_offset));
+  $("bars").innerHTML = t.partition_details.map((p) => {
+    const left = (p.log_start_offset / max) * 100, width = Math.max(((p.log_end_offset - p.log_start_offset) / max) * 100, p.log_end_offset ? 0.6 : 0);
+    return `<div class="bar"><span class="pill" style="background:${color(p.partition)}">P${p.partition}</span>
+      <div class="track"><div class="fill" style="left:${left}%;width:${width}%;background:${color(p.partition)}"></div></div>
+      <span class="meta">${p.log_start_offset} → ${p.log_end_offset} · ${p.segments} seg</span></div>`;
+  }).join("");
+  const opts = t.partition_details.map((p) => `<option value="${p.partition}">partition ${p.partition}</option>`).join("");
+  if ($("mPart").dataset.topic !== t.name || $("mPart").options.length !== t.partitions) {
+    $("mPart").innerHTML = opts; $("mPart").dataset.topic = t.name;
+  }
+  $("mPart").value = String(state.partition);
+}
+
+$("mPart").addEventListener("change", () => { state.partition = Number($("mPart").value); state.lastTop = {}; loadMessages(); });
+
+async function loadMessages() {
+  const t = state.topics.find((x) => x.name === state.selected);
+  if (!t) { $("messages").innerHTML = ""; return; }
+  const p = t.partition_details[state.partition] || t.partition_details[0];
+  const from = Math.max(p.log_start_offset, p.log_end_offset - 50);
+  let data;
+  try {
+    data = await api("GET", `/topics/${encodeURIComponent(t.name)}/partitions/${p.partition}/records?offset=${from}&max_records=50`);
+  } catch (e) { return; }
+  const key = t.name + ":" + p.partition;
+  const prevTop = state.lastTop[key];
+  const rows = data.records.slice().reverse();
+  $("messages").innerHTML = rows.length ? rows.map((r) => `
+    <tr class="${prevTop != null && r.offset > prevTop ? "flash" : ""}">
+      <td class="num mono">${r.offset}</td><td class="muted key">${time(r.timestamp)}</td>
+      <td class="mono key">${r.key == null ? '<span class="muted">null</span>' : esc(r.key)}</td>
+      <td class="mono wrap">${esc(fmtVal(r.value))}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">This partition is empty. Send a record above.</td></tr>`;
+  state.lastTop[key] = rows.length ? rows[0].offset : -1;
+}
+
+// ------------------------------------------------------------- produce
+$("sendBtn").addEventListener("click", async () => {
+  let value;
+  try { value = JSON.parse($("pValue").value); } catch { return setMsg($("sendMsg"), "Value must be valid JSON (strings need quotes).", false); }
+  const key = $("pKey").value.trim() || null;
+  const topic = $("pTopic").value;
+  try {
+    const res = await api("POST", `/topics/${encodeURIComponent(topic)}/records`, { records: [{ key, value }] });
+    const a = res.results[0];
+    setMsg($("sendMsg"), `Stored in ${topic} · partition ${a.partition} · offset ${a.offset}`, true);
+    state.selected = topic; state.partition = a.partition;
+    await refresh();
+  } catch (e) { setMsg($("sendMsg"), e.message, false); }
+});
+
+$("burstBtn").addEventListener("click", async () => {
+  const topic = $("pTopic").value;
+  const events = ["page_view", "add_to_cart", "order_placed", "order_paid"];
+  const records = Array.from({ length: 20 }, (_, i) => {
+    const user = "user-" + (1 + Math.floor(Math.random() * 5));
+    return { key: user, value: { event: events[Math.floor(Math.random() * events.length)], seq: i + 1 } };
+  });
+  try {
+    const res = await api("POST", `/topics/${encodeURIComponent(topic)}/records`, { records });
+    const parts = [...new Set(res.results.map((r) => r.partition))].sort();
+    setMsg($("sendMsg"), `Sent 20 events to ${topic}, spread over partitions ${parts.join(", ")} by key`, true);
+    state.selected = topic;
+    await refresh();
+  } catch (e) { setMsg($("sendMsg"), e.message, false); }
+});
+
+$("createBtn").addEventListener("click", async () => {
+  const name = $("newName").value.trim();
+  const partitions = Number($("newParts").value);
+  try {
+    await api("POST", "/topics", { name, partitions });
+    setMsg($("createMsg"), `Created ${name} with ${partitions} partition(s)`, true);
+    state.selected = name; state.partition = 0; $("newName").value = "";
+    await refresh();
+  } catch (e) { setMsg($("createMsg"), e.message, false); }
+});
+
+// ---------------------------------------------------------- consumer demo
+let hbTimer = null;
+function renderMember() {
+  const m = state.member;
+  $("joinBtn").disabled = !!m; $("pollBtn").disabled = !m; $("commitBtn").disabled = !m; $("leaveBtn").disabled = !m;
+  $("cGroup").disabled = !!m; $("cTopic").disabled = !!m;
+  $("cInfo").innerHTML = m ? `
+    <div>member</div><div class="mono">${esc(m.member_id)}</div>
+    <div>generation</div><div>${m.generation}</div>
+    <div>your partitions</div><div>${Object.entries(m.assignment).map(([t, ps]) => esc(t) + ": " + (ps.length ? ps.join(", ") : "none")).join("; ") || "none"}</div>` : "";
+}
+
+async function memberCall(path, extra) {
+  const m = state.member;
+  try {
+    return await api("POST", `/groups/${encodeURIComponent(m.group)}/${path}`, { member_id: m.member_id, generation: m.generation, ...extra });
+  } catch (e) {
+    if (e.code === "ILLEGAL_GENERATION") {        // someone joined or left: re-sync and retry once
+      await heartbeat();
+      return api("POST", `/groups/${encodeURIComponent(m.group)}/${path}`, { member_id: m.member_id, generation: state.member.generation, ...extra });
+    }
+    if (e.code === "UNKNOWN_MEMBER") { stopMember(); }
+    throw e;
+  }
+}
+
+async function heartbeat() {
+  const m = state.member;
+  if (!m) return;
+  const v = await api("POST", `/groups/${encodeURIComponent(m.group)}/heartbeat`, { member_id: m.member_id, generation: m.generation });
+  if (v.generation !== m.generation) setMsg($("cMsg"), `Rebalance: generation ${m.generation} → ${v.generation}. Your partitions may have changed.`, true);
+  Object.assign(m, { generation: v.generation, assignment: v.assignment });
+  renderMember();
+}
+
+function stopMember() { clearInterval(hbTimer); hbTimer = null; state.member = null; renderMember(); }
+
+$("joinBtn").addEventListener("click", async () => {
+  const group = $("cGroup").value.trim(), topic = $("cTopic").value;
+  try {
+    const v = await api("POST", `/groups/${encodeURIComponent(group)}/join`, { topics: [topic], client_id: "dashboard", session_timeout_ms: 30000 });
+    state.member = { group, ...v };
+    hbTimer = setInterval(() => heartbeat().catch(() => {}), 8000);
+    $("cRecords").innerHTML = "";
+    setMsg($("cMsg"), `Joined ${group}. Poll to read from your partitions.`, true);
+    renderMember(); refresh();
+  } catch (e) { setMsg($("cMsg"), e.message, false); }
+});
+
+$("pollBtn").addEventListener("click", async () => {
+  try {
+    const res = await memberCall("poll", { max_records: 5, max_wait_ms: 1000 });
+    if (!res.records.length) return setMsg($("cMsg"), "Nothing new. Produce some records or wait.", true);
+    $("cRecords").insertAdjacentHTML("afterbegin", res.records.map((r) => `
+      <tr class="flash"><td><span class="pill" style="background:${color(r.partition)}">P${r.partition}</span></td>
+      <td class="num mono">${r.offset}</td><td class="mono key">${r.key == null ? "null" : esc(r.key)}</td>
+      <td class="mono wrap">${esc(fmtVal(r.value))}</td></tr>`).join(""));
+    setMsg($("cMsg"), `Polled ${res.records.length} record(s). Not committed yet.`, true);
+  } catch (e) { setMsg($("cMsg"), e.message, false); }
+});
+
+$("commitBtn").addEventListener("click", async () => {
+  try {
+    const res = await memberCall("commit", {});
+    const txt = res.committed.map((c) => `P${c.partition}→${c.offset}`).join(", ");
+    setMsg($("cMsg"), res.committed.length ? `Committed ${txt}` : "Nothing to commit yet: poll first.", true);
+    refresh();
+  } catch (e) { setMsg($("cMsg"), e.message, false); }
+});
+
+$("leaveBtn").addEventListener("click", async () => {
+  const m = state.member;
+  try { await api("POST", `/groups/${encodeURIComponent(m.group)}/leave`, { member_id: m.member_id }); } catch {}
+  stopMember();
+  setMsg($("cMsg"), "Left the group. Join again: anything you didn't commit is delivered again.", true);
+  refresh();
+});
+
+window.addEventListener("beforeunload", () => {
+  const m = state.member;
+  if (m) navigator.sendBeacon(`/groups/${encodeURIComponent(m.group)}/leave`,
+    new Blob([JSON.stringify({ member_id: m.member_id })], { type: "application/json" }));
+});
+
+// --------------------------------------------------------------- groups
+async function loadGroups() {
+  const ids = await api("GET", "/groups");
+  if (!ids.length) { $("groups").innerHTML = `<div class="empty">No consumer groups yet. Join one on the left.</div>`; return; }
+  const groups = await Promise.all(ids.map((g) => api("GET", `/groups/${encodeURIComponent(g)}`).catch(() => null)));
+  $("groups").innerHTML = groups.filter(Boolean).map((g) => {
+    const owners = {};
+    g.members.forEach((m) => Object.entries(m.assignment).forEach(([t, ps]) => ps.forEach((p) => owners[t + ":" + p] = m.member_id)));
+    return `<div style="margin-bottom:16px">
+      <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+        <strong class="mono">${esc(g.group_id)}</strong>
+        <span class="pill" style="background:${g.state === "Stable" ? "var(--ok)" : "var(--muted)"}">${g.state}</span>
+        <span class="muted" style="font-size:12px">generation ${g.generation} · ${g.members.length} member(s) · total lag ${g.total_lag}</span>
+      </div>
+      <table style="margin-top:6px"><thead><tr><th>Partition</th><th class="num">Committed</th><th class="num">End</th><th style="width:30%">Lag</th><th>Owner</th></tr></thead>
+      <tbody>${g.offsets.map((o) => {
+        const pct = o.log_end_offset ? Math.min(100, (o.lag / o.log_end_offset) * 100) : 0;
+        const owner = owners[o.topic + ":" + o.partition];
+        return `<tr><td class="mono">${esc(o.topic)}[${o.partition}]</td>
+          <td class="num">${o.committed_offset == null ? "-" : o.committed_offset}</td><td class="num">${o.log_end_offset}</td>
+          <td>${o.lag}<div class="lagbar"><div style="width:${pct}%"></div></div></td>
+          <td class="mono muted" style="font-size:11.5px">${owner ? esc(owner) : "-"}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+  }).join("");
+}
+
+// -------------------------------------------------------------- refresh
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try { await Promise.all([loadStats(), loadTopics().then(loadMessages), loadGroups()]); }
+  catch (e) { console.error(e); }
+  finally { busy = false; }
+}
+
+let liveTimer = null;
+function setLive(on) {
+  clearInterval(liveTimer);
+  $("liveDot").classList.toggle("on", on);
+  if (on) liveTimer = setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+}
+$("liveToggle").addEventListener("change", (e) => setLive(e.target.checked));
+
+refresh();
+setLive(true);
+</script>
+</body>
+</html>

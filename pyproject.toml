@@ -1,0 +1,17 @@
+[project]
+name = "streamforge"
+version = "1.0.0"
+description = "Kafka-style event streaming broker built from scratch: partitioned append-only log, consumer groups, at-least-once delivery"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]  # FastAPI's Depends()/Query() in defaults is the intended pattern
